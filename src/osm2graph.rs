@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::io::Read;
 
 use anyhow::Result;
 use geo::{ConvexHull, Coord, Geometry, GeometryCollection, LineString, Point, Polygon};
@@ -113,11 +114,35 @@ impl Graph {
         reader: &mut R,
     ) -> Result<(HashMap<NodeID, Coord>, Vec<Way>, Option<i64>)> {
         info!("Parsing {} bytes of OSM data", input_bytes.len());
+        Self::scrape_osm_with(|cb| osm_reader::parse(input_bytes, cb), keep_edge, reader)
+    }
 
+    /// Like `scrape_osm`, but streams from a reader. The input must be PBF.
+    pub fn scrape_osm_pbf_reader<KeepEdge: Fn(&Tags) -> bool, R: OsmReader, IO: Read + Send>(
+        input: IO,
+        keep_edge: KeepEdge,
+        reader: &mut R,
+    ) -> Result<(HashMap<NodeID, Coord>, Vec<Way>, Option<i64>)> {
+        Self::scrape_osm_with(
+            |cb| osm_reader::parse_pbf_reader(input, cb),
+            keep_edge,
+            reader,
+        )
+    }
+
+    fn scrape_osm_with<
+        KeepEdge: Fn(&Tags) -> bool,
+        R: OsmReader,
+        P: FnOnce(&mut dyn FnMut(Element)) -> Result<()>,
+    >(
+        parse: P,
+        keep_edge: KeepEdge,
+        reader: &mut R,
+    ) -> Result<(HashMap<NodeID, Coord>, Vec<Way>, Option<i64>)> {
         let mut timestamp = None;
         let mut node_mapping = HashMap::new();
         let mut highways = Vec::new();
-        osm_reader::parse(input_bytes, |elem| match elem {
+        parse(&mut |elem| match elem {
             Element::Timestamp(ts) => {
                 timestamp = Some(ts);
             }
