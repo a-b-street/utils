@@ -380,6 +380,7 @@ fn split_edges(
                 // Start the next edge
                 node1 = node;
                 pts.push(node_mapping[&node]);
+                nodes.push(node);
             }
         }
     }
