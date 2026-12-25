@@ -20,3 +20,7 @@ serde_json = { version = "1.0" }
 urlencoding = "2.1.3"
 wasm-bindgen = "0.2.104"
 web-sys = { version = "0.3.81", features = ["Document", "Element", "HtmlAnchorElement", "Window"] }
+
+[dev-dependencies]
+# Only used to verify Mercator
+proj = "0.31.0"
